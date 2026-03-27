@@ -1,1 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ray Arch Academy — NATA Coaching & Architecture Software</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Mono:wght@300;400&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black: #080808;
+  --white: #f5f2ed;
+  --beige: #c9b99a;
+  --beige-dim: rgba(201,185,154,0.12);
+  --beige-border: rgba(201,185,154,0.25);
+  --grey: #1a1a1a;
+  --mid: #888;
+  --line: rgba(245,242,237,0.1);
+  --font-display: 'Cormorant Garamond', serif;
+  --font-mono: 'DM Mono', monospace;
+  --font-body: 'Instrument Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; font-size: 16px; }
+
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-weight: 300;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ─── CURSOR ─── */
+#cursor {
+  width: 8px; height: 8px;
+  background: var(--beige);
+  border-radius: 50%;
+  position: fixed; top: 0; left: 0;
+  pointer-events: none; z-index: 9999;
+  transform: translate(-50%,-50%);
+  transition: transform 0.1s, width 0.3s, height 0.3s, background 0.3s;
+  mix-blend-mode: difference;
+}
+#cursor-ring {
+  width: 36px; height: 36px;
+  border: 1px solid var(--beige);
+  border-radius: 50%;
+  position: fixed; top: 0; left: 0;
+  pointer-events: none; z-index: 9998;
+  transform: translate(-50%,-50%);
+  transition: transform 0.18s cubic-bezier(.23,1,.32,1), width 0.4s, height 0.4s, border-color 0.3s, opacity 0.3s;
+  opacity: 0.5;
+}
+body:hover #cursor-ring { opacity: 1; }
+
+/* ─── NAV ─── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 48px;
+  mix-blend-mode: normal;
+}
+nav::after {
+  content: '';
+  position: absolute; bottom: 0; left: 48px; right: 48px;
+  height: 1px; background: var(--line);
+}
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: 1.1rem; font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--white);
+  text-decoration: none;
+}
+.nav-logo span { color: var(--beige); }
+.nav-links {
+  display: flex; gap: 40px; list-style: none;
+}
+.nav-links a {
+  font-family: var(--font-mono);
+  font-size: 0.68rem; letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--mid);
+  text-decoration: none;
+  transition: color 0.3s;
+}
+.nav-links a:hover { color: var(--beige); }
+.nav-cta {
+  font-family: var(--font-mono);
+  font-size: 0.68rem; letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--black);
+  background: var(--beige);
+  border: none; padding: 10px 22px;
+  cursor: none; transition: opacity 0.3s;
+}
+.nav-cta:hover { opacity: 0.85; }
+
+/* ─── HERO ─── */
+#hero {
+  position: relative;
+  height: 100vh; min-height: 700px;
+  display: flex; align-items: center;
+  overflow: hidden;
+}
+
+/* Grain overlay */
+#hero::before {
+  content: '';
+  position: absolute; inset: 0; z-index: 5;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; opacity: 0.45;
+  mix-blend-mode: overlay;
+}
+
+/* Bloom vignette */
+#hero::after {
+  content: '';
+  position: absolute; inset: 0; z-index: 4;
+  background: radial-gradient(ellipse 70% 80% at 55% 50%, transparent 40%, rgba(8,8,8,0.75) 100%);
+  pointer-events: none;
+}
+
+/* Image stack */
+.hero-canvas {
+  position: absolute; inset: 0; z-index: 1;
+  width: 100%; height: 100%;
+}
+
+.hero-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center;
+}
+
+#img-render {
+  filter: brightness(0.55) contrast(1.1) saturate(0.6);
+  z-index: 1;
+}
+#img-sketch {
+  filter: grayscale(1) brightness(0.85) contrast(1.3);
+  z-index: 2;
+  mix-blend-mode: luminosity;
+  opacity: 0.9;
+}
+
+/* Reveal mask */
+#reveal-mask-el {
+  position: absolute; inset: 0; z-index: 3;
+  background: var(--black);
+  transform-origin: left center;
+}
+
+/* SVG sketch lines */
+#sketch-svg {
+  position: absolute; inset: 0; z-index: 6;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Light bloom */
+.hero-bloom {
+  position: absolute; z-index: 4;
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(201,185,154,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  transform: translate(-50%,-50%);
+  top: 50%; left: 55%;
+  animation: bloomPulse 6s ease-in-out infinite alternate;
+}
+@keyframes bloomPulse {
+  from { transform: translate(-50%,-50%) scale(1); opacity: 0.5; }
+  to   { transform: translate(-50%,-50%) scale(1.15); opacity: 0.9; }
+}
+
+/* Hero content */
+.hero-content {
+  position: relative; z-index: 10;
+  padding: 0 8vw;
+  max-width: 900px;
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 1.2s 3.5s ease, transform 1.2s 3.5s ease;
+}
+.hero-content.visible { opacity: 1; transform: translateY(0); }
+
+.hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.65rem; letter-spacing: 0.28em;
+  text-transform: uppercase; color: var(--beige);
+  margin-bottom: 28px;
+  display: flex; align-items: center; gap: 16px;
+}
+.hero-eyebrow::before {
+  content: ''; display: block;
+  width: 40px; height: 1px; background: var(--beige);
+}
+
+.hero-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(3.2rem, 7vw, 6.5rem);
+  font-weight: 300; line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin-bottom: 12px;
+  color: var(--white);
+}
+.hero-h1 em { font-style: italic; color: var(--beige); }
+
+.hero-sub {
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+  font-weight: 300; font-style: italic;
+  color: rgba(245,242,237,0.55);
+  margin-bottom: 52px;
+  max-width: 520px;
+  line-height: 1.5;
+}
+
+.hero-btns {
+  display: flex; gap: 20px; flex-wrap: wrap;
+}
+.btn-primary {
+  font-family: var(--font-mono);
+  font-size: 0.7rem; letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--black); background: var(--beige);
+  border: none; padding: 16px 36px;
+  cursor: none; text-decoration: none;
+  transition: opacity 0.3s, transform 0.3s;
+  display: inline-block;
+}
+.btn-primary:hover { opacity: 0.85; transform: translateY(-2px); }
+.btn-ghost {
+  font-family: var(--font-mono);
+  font-size: 0.7rem; letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--white); background: transparent;
+  border: 1px solid rgba(245,242,237,0.25);
+  padding: 16px 36px; cursor: none; text-decoration: none;
+  transition: border-color 0.3s, transform 0.3s;
+  display: inline-block;
+}
+.btn-ghost:hover { border-color: var(--beige); transform: translateY(-2px); }
+
+/* Scroll hint */
+.scroll-hint {
+  position: absolute; bottom: 36px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 20; text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.6rem; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--mid);
+  opacity: 0;
+  transition: opacity 1s 5s;
+}
+.scroll-hint.visible { opacity: 1; }
+.scroll-hint::after {
+  content: '';
+  display: block;
+  width: 1px; height: 40px;
+  background: linear-gradient(to bottom, var(--mid), transparent);
+  margin: 12px auto 0;
+  animation: scrollLine 2s ease-in-out infinite;
+}
+@keyframes scrollLine {
+  0%   { transform: scaleY(0); transform-origin: top; }
+  50%  { transform: scaleY(1); transform-origin: top; }
+  51%  { transform: scaleY(1); transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+
+/* ─── SHARED ─── */
+section { padding: 140px 8vw; }
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 0.62rem; letter-spacing: 0.28em;
+  text-transform: uppercase; color: var(--beige);
+  margin-bottom: 60px;
+  display: flex; align-items: center; gap: 16px;
+}
+.section-label::before {
+  content: ''; width: 32px; height: 1px; background: var(--beige);
+}
+
+.section-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 5vw, 4.2rem);
+  font-weight: 300; line-height: 1.08;
+  margin-bottom: 28px;
+}
+.section-h2 em { font-style: italic; color: var(--beige); }
+
+.section-body {
+  font-size: 0.95rem; line-height: 1.8;
+  color: rgba(245,242,237,0.5);
+  max-width: 580px;
+}
+
+/* reveal anim */
+.reveal {
+  opacity: 0; transform: translateY(36px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+.reveal.in { opacity: 1; transform: translateY(0); }
+
+/* ─── ABOUT ─── */
+#about {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px; align-items: center;
+  border-top: 1px solid var(--line);
+}
+.about-text { }
+.about-right {
+  position: relative;
+}
+.about-fig {
+  position: relative;
+  aspect-ratio: 4/5; overflow: hidden;
+}
+.about-fig img {
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center;
+  filter: grayscale(1) brightness(0.7) contrast(1.1);
+}
+.about-fig::after {
+  content: '';
+  position: absolute; inset: 0;
+  border: 1px solid var(--beige-border);
+  pointer-events: none;
+}
+.about-accent-box {
+  position: absolute;
+  bottom: -24px; right: -24px;
+  width: 180px; height: 180px;
+  border: 1px solid var(--beige-border);
+  background: var(--beige-dim);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px;
+  backdrop-filter: blur(8px);
+}
+.accent-num {
+  font-family: var(--font-display);
+  font-size: 3rem; font-weight: 300;
+  color: var(--beige);
+}
+.accent-label {
+  font-family: var(--font-mono);
+  font-size: 0.58rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--mid);
+}
+.about-manifesto {
+  margin-top: 40px;
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 1.35rem; font-weight: 300;
+  font-style: italic;
+  color: rgba(245,242,237,0.65);
+  line-height: 1.55;
+}
+
+/* ─── NATA ─── */
+#nata {
+  background: var(--grey);
+  border-top: 1px solid var(--line);
+}
+.nata-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  margin-top: 72px;
+}
+.nata-card {
+  background: var(--grey);
+  padding: 48px 40px;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.4s;
+}
+.nata-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--beige);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 0.5s cubic-bezier(.23,1,.32,1);
+}
+.nata-card:hover { background: #202020; }
+.nata-card:hover::before { transform: scaleX(1); }
+
+.nata-icon {
+  width: 52px; height: 52px;
+  margin-bottom: 32px;
+}
+.nata-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.45rem; font-weight: 300;
+  margin-bottom: 14px; line-height: 1.2;
+}
+.nata-card p {
+  font-size: 0.85rem; line-height: 1.75;
+  color: rgba(245,242,237,0.45);
+}
+.nata-card .card-num {
+  position: absolute; top: 32px; right: 36px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem; letter-spacing: 0.18em;
+  color: var(--beige); opacity: 0.5;
+}
+
+/* ─── SOFTWARE COURSES ─── */
+#software {
+  border-top: 1px solid var(--line);
+}
+.software-header {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 60px; align-items: end;
+  margin-bottom: 72px;
+}
+.software-note {
+  font-size: 0.85rem; line-height: 1.75;
+  color: rgba(245,242,237,0.4);
+  align-self: end;
+}
+.sw-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+.sw-card {
+  background: #111;
+  border: 1px solid var(--line);
+  padding: 36px 24px 32px;
+  position: relative; overflow: hidden;
+  cursor: none;
+  transition: transform 0.4s cubic-bezier(.23,1,.32,1),
+              box-shadow 0.4s,
+              border-color 0.4s;
+}
+.sw-card::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 100%, rgba(201,185,154,0.08) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.sw-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(201,185,154,0.2);
+  border-color: rgba(201,185,154,0.2);
+}
+.sw-card:hover::after { opacity: 1; }
+.sw-icon {
+  font-size: 2rem; margin-bottom: 20px;
+  display: block;
+}
+.sw-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.1rem; font-weight: 400;
+  margin-bottom: 8px;
+}
+.sw-card p {
+  font-family: var(--font-mono);
+  font-size: 0.62rem; letter-spacing: 0.1em;
+  color: var(--mid); line-height: 1.6;
+}
+.sw-level {
+  margin-top: 20px;
+  display: flex; gap: 4px;
+}
+.sw-level span {
+  width: 20px; height: 2px;
+  background: var(--beige); opacity: 0.25;
+}
+.sw-level span.active { opacity: 1; }
+
+/* ─── STUDENT WORK ─── */
+#work {
+  border-top: 1px solid var(--line);
+  background: var(--grey);
+}
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin-top: 72px;
+}
+.work-item {
+  position: relative;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  cursor: none;
+}
+.work-item img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center;
+  transition: transform 0.8s cubic-bezier(.23,1,.32,1);
+}
+.work-render {
+  filter: brightness(0.7) contrast(1.05) saturate(0.6);
+  z-index: 1;
+}
+.work-sketch {
+  filter: grayscale(1) brightness(0.85) contrast(1.4);
+  z-index: 2;
+  mix-blend-mode: luminosity;
+}
+.work-mask {
+  position: absolute; inset: 0; z-index: 3;
+  background: var(--grey);
+  transform-origin: right center;
+  transition: transform 0.8s cubic-bezier(.23,1,.32,1);
+}
+.work-item:hover .work-mask {
+  transform: scaleX(0);
+}
+.work-item:hover img { transform: scale(1.04); }
+.work-overlay {
+  position: absolute; inset: 0; z-index: 4;
+  background: linear-gradient(to top, rgba(8,8,8,0.7) 0%, transparent 60%);
+}
+.work-caption {
+  position: absolute; bottom: 0; left: 0; right: 0; z-index: 5;
+  padding: 24px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem; letter-spacing: 0.15em;
+  text-transform: uppercase; color: var(--mid);
+  transform: translateY(8px);
+  transition: transform 0.4s, color 0.4s;
+}
+.work-item:hover .work-caption {
+  transform: translateY(0);
+  color: var(--beige);
+}
+
+/* ─── LEARNING FLOW ─── */
+#learning {
+  border-top: 1px solid var(--line);
+}
+.flow-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  position: relative;
+  margin-top: 80px;
+}
+.flow-steps::before {
+  content: '';
+  position: absolute;
+  top: 28px; left: 12.5%; right: 12.5%;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--beige-border), transparent);
+}
+.flow-step {
+  text-align: center; padding: 0 24px;
+  position: relative;
+}
+.flow-dot {
+  width: 56px; height: 56px;
+  border: 1px solid var(--beige-border);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 28px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem; letter-spacing: 0.1em;
+  color: var(--beige);
+  background: var(--black);
+  position: relative; z-index: 1;
+  transition: background 0.4s, border-color 0.4s;
+}
+.flow-step:hover .flow-dot {
+  background: var(--beige-dim);
+  border-color: var(--beige);
+}
+.flow-step h3 {
+  font-family: var(--font-display);
+  font-size: 1.4rem; font-weight: 300;
+  margin-bottom: 12px;
+}
+.flow-step p {
+  font-size: 0.82rem; line-height: 1.7;
+  color: rgba(245,242,237,0.4);
+}
+.flow-arrow {
+  position: absolute; top: 20px; right: -16px;
+  color: var(--beige-border); font-size: 1.2rem;
+  z-index: 2;
+}
+
+/* ─── RESULTS ─── */
+#results {
+  border-top: 1px solid var(--line);
+  background: var(--grey);
+}
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  margin-top: 72px;
+}
+.result-stat {
+  background: var(--grey);
+  padding: 56px 40px;
+  text-align: center;
+}
+.stat-num {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 5vw, 4.5rem);
+  font-weight: 300; color: var(--beige);
+  display: block; margin-bottom: 8px;
+  line-height: 1;
+}
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.62rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--mid);
+}
+
+/* ─── CTA ─── */
+#cta {
+  border-top: 1px solid var(--line);
+  text-align: center;
+  padding: 160px 8vw;
+  position: relative; overflow: hidden;
+}
+#cta::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(201,185,154,0.04) 0%, transparent 70%);
+  pointer-events: none;
+}
+.cta-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.62rem; letter-spacing: 0.3em;
+  text-transform: uppercase; color: var(--beige);
+  margin-bottom: 36px;
+  display: block;
+}
+.cta-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 6vw, 5.5rem);
+  font-weight: 300; line-height: 1.05;
+  margin-bottom: 48px;
+}
+.cta-h2 em { font-style: italic; color: var(--beige); }
+.cta-btns {
+  display: flex; gap: 20px; justify-content: center;
+  flex-wrap: wrap;
+}
+.cta-line {
+  margin-top: 80px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem; letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--mid);
+}
+
+/* ─── FOOTER ─── */
+footer {
+  border-top: 1px solid var(--line);
+  padding: 48px 8vw;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.footer-logo {
+  font-family: var(--font-display);
+  font-size: 1rem; font-weight: 300;
+  letter-spacing: 0.06em;
+}
+.footer-logo span { color: var(--beige); }
+.footer-links {
+  display: flex; gap: 32px; list-style: none;
+}
+.footer-links a {
+  font-family: var(--font-mono);
+  font-size: 0.6rem; letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mid); text-decoration: none;
+  transition: color 0.3s;
+}
+.footer-links a:hover { color: var(--beige); }
+.footer-copy {
+  font-family: var(--font-mono);
+  font-size: 0.6rem; letter-spacing: 0.1em;
+  color: #444;
+}
+
+/* ─── PARALLAX LAYER ─── */
+.parallax { will-change: transform; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 1024px) {
+  .sw-grid { grid-template-columns: repeat(3, 1fr); }
+  .flow-steps { grid-template-columns: repeat(2, 1fr); gap: 48px; }
+  .flow-steps::before { display: none; }
+  .results-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  nav { padding: 24px; }
+  nav::after { left: 24px; right: 24px; }
+  .nav-links { display: none; }
+  section { padding: 100px 6vw; }
+  #about { grid-template-columns: 1fr; gap: 48px; }
+  .about-accent-box { display: none; }
+  .software-header { grid-template-columns: 1fr; }
+  .sw-grid { grid-template-columns: repeat(2, 1fr); }
+  .nata-grid { grid-template-columns: 1fr; }
+  .work-grid { grid-template-columns: 1fr 1fr; }
+  .results-grid { grid-template-columns: 1fr 1fr; }
+  footer { flex-direction: column; gap: 24px; text-align: center; }
+  .footer-links { display: none; }
+}
+@media (max-width: 480px) {
+  .sw-grid { grid-template-columns: 1fr; }
+  .work-grid { grid-template-columns: 1fr; }
+  .flow-steps { grid-template-columns: 1fr; }
+  .results-grid { grid-template-columns: 1fr; }
+  .hero-btns { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">Ray<span>Arch</span> Academy</a>
+  <ul class="nav-links">
+    <li><a href="#about">Studio</a></li>
+    <li><a href="#nata">NATA</a></li>
+    <li><a href="#software">Software</a></li>
+    <li><a href="#work">Work</a></li>
+    <li><a href="#results">Results</a></li>
+  </ul>
+  <a href="#cta" class="nav-cta">Enroll Now</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-canvas">
+    <img id="img-render" class="hero-img parallax" 
+      src="https://images.unsplash.com/photo-1496307653780-42ee777d4833?w=1600&q=80&auto=format&fit=crop" 
+      alt="Architectural render">
+    <img id="img-sketch" class="hero-img parallax"
+      src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1600&q=80&auto=format&fit=crop&grayscale"
+      alt="Architectural sketch">
+    <div id="reveal-mask-el"></div>
+  </div>
+
+  <!-- SVG Sketch Lines -->
+  <svg id="sketch-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <g id="sketch-lines" stroke="rgba(201,185,154,0.45)" stroke-width="0.8" fill="none">
+      <!-- Horizontal structure lines -->
+      <line x1="200" y1="420" x2="1240" y2="420" stroke-dasharray="1040" stroke-dashoffset="1040"/>
+      <line x1="180" y1="380" x2="900" y2="380" stroke-dasharray="720" stroke-dashoffset="720"/>
+      <line x1="300" y1="500" x2="1200" y2="500" stroke-dasharray="900" stroke-dashoffset="900"/>
+      <!-- Verticals -->
+      <line x1="320" y1="250" x2="320" y2="600" stroke-dasharray="350" stroke-dashoffset="350"/>
+      <line x1="580" y1="200" x2="580" y2="580" stroke-dasharray="380" stroke-dashoffset="380"/>
+      <line x1="840" y1="240" x2="840" y2="560" stroke-dasharray="320" stroke-dashoffset="320"/>
+      <line x1="1100" y1="260" x2="1100" y2="580" stroke-dasharray="320" stroke-dashoffset="320"/>
+      <!-- Roof/diagonal -->
+      <line x1="180" y1="380" x2="320" y2="250" stroke-dasharray="200" stroke-dashoffset="200"/>
+      <line x1="900" y1="200" x2="1100" y2="260" stroke-dasharray="220" stroke-dashoffset="220"/>
+      <!-- Windows -->
+      <rect x="360" y="310" width="80" height="60" stroke-dasharray="280" stroke-dashoffset="280"/>
+      <rect x="470" y="310" width="80" height="60" stroke-dasharray="280" stroke-dashoffset="280"/>
+      <rect x="620" y="290" width="90" height="65" stroke-dasharray="310" stroke-dashoffset="310"/>
+      <rect x="730" y="290" width="90" height="65" stroke-dasharray="310" stroke-dashoffset="310"/>
+      <rect x="900" y="300" width="80" height="60" stroke-dasharray="280" stroke-dashoffset="280"/>
+      <rect x="1000" y="300" width="80" height="60" stroke-dasharray="280" stroke-dashoffset="280"/>
+      <!-- Door -->
+      <rect x="680" y="430" width="80" height="90" stroke-dasharray="340" stroke-dashoffset="340"/>
+      <!-- Ground line -->
+      <line x1="100" y1="600" x2="1340" y2="600" stroke-dasharray="1240" stroke-dashoffset="1240" stroke-width="1.2"/>
+      <!-- Dimension lines -->
+      <line x1="200" y1="640" x2="1240" y2="640" stroke-dasharray="1040" stroke-dashoffset="1040" stroke-width="0.5" stroke="rgba(201,185,154,0.2)"/>
+      <line x1="200" y1="635" x2="200" y2="645" stroke-dasharray="20" stroke-dashoffset="20" stroke="rgba(201,185,154,0.3)"/>
+      <line x1="1240" y1="635" x2="1240" y2="645" stroke-dasharray="20" stroke-dashoffset="20" stroke="rgba(201,185,154,0.3)"/>
+      <!-- Cross-hatch texture on roof -->
+      <line x1="200" y1="380" x2="320" y2="250" stroke-dasharray="190" stroke-dashoffset="190" stroke="rgba(201,185,154,0.2)"/>
+      <line x1="250" y1="380" x2="370" y2="250" stroke-dasharray="190" stroke-dashoffset="190" stroke="rgba(201,185,154,0.15)"/>
+    </g>
+  </svg>
+
+  <div class="hero-bloom"></div>
+
+  <div class="hero-content" id="hero-content">
+    <p class="hero-eyebrow">Est. 2018 · Chennai</p>
+    <h1 class="hero-h1">From Sketch<br>to <em>Space.</em></h1>
+    <p class="hero-sub">Crack NATA. Master Architecture Tools. Build the career you drew first.</p>
+    <div class="hero-btns">
+      <a href="#nata" class="btn-primary">Join NATA Program</a>
+      <a href="#software" class="btn-ghost">Explore Software Courses</a>
+    </div>
+  </div>
+
+  <div class="scroll-hint" id="scroll-hint">Scroll</div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-text reveal">
+    <p class="section-label">Studio</p>
+    <h2 class="section-h2">We don't just<br>teach. We <em>design</em><br>architects.</h2>
+    <p class="section-body">Ray Arch Academy operates at the intersection of craft and computation. We treat every student not as a candidate to be coached, but as a creative mind to be sharpened — through rigorous sketching, spatial thinking, and industry-grade software fluency.</p>
+    <p class="about-manifesto">"The best buildings begin as a single, honest line on paper."</p>
+  </div>
+  <div class="about-right reveal">
+    <div class="about-fig">
+      <img src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=800&q=80&auto=format&fit=crop" alt="Architecture sketch">
+      <div class="about-accent-box">
+        <span class="accent-num">98%</span>
+        <span class="accent-label">NATA Success</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NATA PROGRAM -->
+<section id="nata">
+  <p class="section-label reveal">NATA Program</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:end;">
+    <h2 class="section-h2 reveal">NATA mastery<br>through <em>discipline</em><br>and instinct.</h2>
+    <p class="section-body reveal" style="align-self:end;">A rigorous, studio-structured program designed to build intuition as much as technique. Three pillars. One outcome: your best score.</p>
+  </div>
+
+  <div class="nata-grid">
+    <div class="nata-card reveal">
+      <span class="card-num">01</span>
+      <svg class="nata-icon" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="1" y="1" width="50" height="50" stroke="rgba(201,185,154,0.3)" stroke-width="0.5"/>
+        <path d="M10 40 Q20 20 35 30 Q42 35 44 15" stroke="rgba(201,185,154,0.8)" stroke-width="0.8" fill="none" stroke-dasharray="80" stroke-dashoffset="80">
+          <animate attributeName="stroke-dashoffset" values="80;0" dur="2s" begin="0.5s" fill="freeze"/>
+        </path>
+        <circle cx="10" cy="40" r="1.5" fill="rgba(201,185,154,0.6)"/>
+        <circle cx="44" cy="15" r="1.5" fill="rgba(201,185,154,0.6)"/>
+        <line x1="8" y1="44" x2="46" y2="44" stroke="rgba(201,185,154,0.2)" stroke-width="0.5"/>
+        <line x1="8" y1="8" x2="8" y2="44" stroke="rgba(201,185,154,0.2)" stroke-width="0.5"/>
+      </svg>
+      <h3>Freehand Sketching</h3>
+      <p>Daily sketch drills, perspective theory, object drawing, and figure composition — trained to NATA's exact evaluation rubric.</p>
+    </div>
+
+    <div class="nata-card reveal">
+      <span class="card-num">02</span>
+      <svg class="nata-icon" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="40" height="40" stroke="rgba(201,185,154,0.3)" stroke-width="0.5"/>
+        <rect x="14" y="14" width="24" height="8" stroke="rgba(201,185,154,0.6)" stroke-width="0.7" stroke-dasharray="64" stroke-dashoffset="64">
+          <animate attributeName="stroke-dashoffset" values="64;0" dur="1.5s" begin="0.3s" fill="freeze"/>
+        </rect>
+        <rect x="14" y="26" width="10" height="14" stroke="rgba(201,185,154,0.5)" stroke-width="0.7" stroke-dasharray="48" stroke-dashoffset="48">
+          <animate attributeName="stroke-dashoffset" values="48;0" dur="1.5s" begin="0.8s" fill="freeze"/>
+        </rect>
+        <rect x="28" y="26" width="10" height="14" stroke="rgba(201,185,154,0.4)" stroke-width="0.7" stroke-dasharray="48" stroke-dashoffset="48">
+          <animate attributeName="stroke-dashoffset" values="48;0" dur="1.5s" begin="1.1s" fill="freeze"/>
+        </rect>
+      </svg>
+      <h3>Spatial Aptitude</h3>
+      <p>3D visualization, logical reasoning, pattern recognition, and analytical problem-solving — the cognitive layer behind great design thinking.</p>
+    </div>
+
+    <div class="nata-card reveal">
+      <span class="card-num">03</span>
+      <svg class="nata-icon" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="26" cy="26" r="20" stroke="rgba(201,185,154,0.3)" stroke-width="0.5"/>
+        <path d="M26 6 A20 20 0 0 1 46 26" stroke="rgba(201,185,154,0.8)" stroke-width="1.2" fill="none" stroke-dasharray="31.4" stroke-dashoffset="31.4">
+          <animate attributeName="stroke-dashoffset" values="31.4;0" dur="2s" begin="0.2s" fill="freeze"/>
+        </path>
+        <line x1="26" y1="26" x2="26" y2="10" stroke="rgba(201,185,154,0.5)" stroke-width="0.8"/>
+        <line x1="26" y1="26" x2="38" y2="20" stroke="rgba(201,185,154,0.7)" stroke-width="0.8"/>
+        <circle cx="26" cy="26" r="2" fill="rgba(201,185,154,0.6)"/>
+      </svg>
+      <h3>Timed Mock Tests</h3>
+      <p>Simulated NATA environment with detailed scoring, peer critique sessions, and adaptive improvement cycles based on your specific gap analysis.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SOFTWARE COURSES -->
+<section id="software">
+  <div class="software-header">
+    <div class="reveal">
+      <p class="section-label">Software Courses</p>
+      <h2 class="section-h2">Five tools.<br>Total <em>fluency.</em></h2>
+    </div>
+    <p class="software-note reveal">From 2D drafting to photorealistic rendering — we teach the complete professional toolchain used in the industry's leading studios.</p>
+  </div>
+
+  <div class="sw-grid">
+    <div class="sw-card reveal">
+      <span class="sw-icon">⌗</span>
+      <h3>AutoCAD</h3>
+      <p>2D drafting, floor plans, sections & elevations</p>
+      <div class="sw-level">
+        <span class="active"></span><span class="active"></span><span class="active"></span>
+      </div>
+    </div>
+    <div class="sw-card reveal">
+      <span class="sw-icon">◈</span>
+      <h3>SketchUp</h3>
+      <p>Rapid 3D massing, concept modelling, presentation</p>
+      <div class="sw-level">
+        <span class="active"></span><span class="active"></span><span class="active"></span>
+      </div>
+    </div>
+    <div class="sw-card reveal">
+      <span class="sw-icon">⬡</span>
+      <h3>Revit</h3>
+      <p>BIM documentation, parametric families, coordination</p>
+      <div class="sw-level">
+        <span class="active"></span><span class="active"></span><span></span>
+      </div>
+    </div>
+    <div class="sw-card reveal">
+      <span class="sw-icon">◎</span>
+      <h3>Lumion</h3>
+      <p>Real-time rendering, animation, cinematic walkthroughs</p>
+      <div class="sw-level">
+        <span class="active"></span><span class="active"></span><span class="active"></span>
+      </div>
+    </div>
+    <div class="sw-card reveal">
+      <span class="sw-icon">⊞</span>
+      <h3>Photoshop</h3>
+      <p>Post-production, collage, portfolio presentation</p>
+      <div class="sw-level">
+        <span class="active"></span><span class="active"></span><span class="active"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STUDENT WORK -->
+<section id="work">
+  <p class="section-label reveal">Student Work</p>
+  <h2 class="section-h2 reveal">Hover to see the<br>render behind the <em>sketch.</em></h2>
+
+  <div class="work-grid">
+    <div class="work-item reveal">
+      <img class="work-render" src="https://images.unsplash.com/photo-1486325212027-8081e485255e?w=800&q=70&auto=format&fit=crop" alt="Render 1">
+      <img class="work-sketch" src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=800&q=70&auto=format&fit=crop&grayscale" alt="Sketch 1">
+      <div class="work-mask"></div>
+      <div class="work-overlay"></div>
+      <p class="work-caption">Residential Villa · AutoCAD + Lumion</p>
+    </div>
+    <div class="work-item reveal">
+      <img class="work-render" src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&q=70&auto=format&fit=crop" alt="Render 2">
+      <img class="work-sketch" src="https://images.unsplash.com/photo-1522199710521-72d69614c702?w=800&q=70&auto=format&fit=crop&grayscale" alt="Sketch 2">
+      <div class="work-mask"></div>
+      <div class="work-overlay"></div>
+      <p class="work-caption">Cultural Centre · Revit + Photoshop</p>
+    </div>
+    <div class="work-item reveal">
+      <img class="work-render" src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800&q=70&auto=format&fit=crop" alt="Render 3">
+      <img class="work-sketch" src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=70&auto=format&fit=crop&grayscale" alt="Sketch 3">
+      <div class="work-mask"></div>
+      <div class="work-overlay"></div>
+      <p class="work-caption">Pavilion Study · SketchUp + Lumion</p>
+    </div>
+    <div class="work-item reveal">
+      <img class="work-render" src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&q=70&auto=format&fit=crop" alt="Render 4">
+      <img class="work-sketch" src="https://images.unsplash.com/photo-1524230507669-5ff97f5b94f2?w=800&q=70&auto=format&fit=crop&grayscale" alt="Sketch 4">
+      <div class="work-mask"></div>
+      <div class="work-overlay"></div>
+      <p class="work-caption">Townhouse Block · AutoCAD + Revit</p>
+    </div>
+    <div class="work-item reveal">
+      <img class="work-render" src="https://images.unsplash.com/photo-1582407947304-fd86f028f716?w=800&q=70&auto=format&fit=crop" alt="Render 5">
+      <img class="work-sketch" src="https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=800&q=70&auto=format&fit=crop&grayscale" alt="Sketch 5">
+      <div class="work-mask"></div>
+      <div class="work-overlay"></div>
+      <p class="work-caption">Urban Infill · NATA Portfolio</p>
+    </div>
+    <div class="work-item reveal">
+      <img class="work-render" src="https://images.unsplash.com/photo-1493246507139-91e8fad9978e?w=800&q=70&auto=format&fit=crop" alt="Render 6">
+      <img class="work-sketch" src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=800&q=70&auto=format&fit=crop&grayscale" alt="Sketch 6">
+      <div class="work-mask"></div>
+      <div class="work-overlay"></div>
+      <p class="work-caption">Landscape Proposal · Lumion</p>
+    </div>
+  </div>
+</section>
+
+<!-- LEARNING FLOW -->
+<section id="learning">
+  <p class="section-label reveal">The Process</p>
+  <h2 class="section-h2 reveal">Every great building<br>follows a <em>sequence.</em></h2>
+
+  <div class="flow-steps">
+    <div class="flow-step reveal">
+      <div class="flow-dot">01</div>
+      <h3>Sketch</h3>
+      <p>Hand, eye, and mind in sync. We begin with pencil on paper — always.</p>
+    </div>
+    <div class="flow-step reveal">
+      <div class="flow-dot">02</div>
+      <h3>Plan</h3>
+      <p>AutoCAD precision. Technical drawing that translates thought into documentation.</p>
+    </div>
+    <div class="flow-step reveal">
+      <div class="flow-dot">03</div>
+      <h3>Model</h3>
+      <p>SketchUp and Revit bring the plan into three dimensions. Mass, volume, light.</p>
+    </div>
+    <div class="flow-step reveal">
+      <div class="flow-dot">04</div>
+      <h3>Render</h3>
+      <p>Lumion and Photoshop complete the vision — cinematic, portfolio-ready outputs.</p>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results">
+  <p class="section-label reveal">Results</p>
+  <h2 class="section-h2 reveal">Numbers that<br>speak <em>architecture.</em></h2>
+
+  <div class="results-grid">
+    <div class="result-stat reveal">
+      <span class="stat-num" data-target="340">0</span>
+      <span class="stat-label">Average NATA Score</span>
+    </div>
+    <div class="result-stat reveal">
+      <span class="stat-num" data-target="98">0</span>
+      <span class="stat-label">% Success Rate</span>
+    </div>
+    <div class="result-stat reveal">
+      <span class="stat-num" data-target="1200">0</span>
+      <span class="stat-label">Students Trained</span>
+    </div>
+    <div class="result-stat reveal">
+      <span class="stat-num" data-target="6">0</span>
+      <span class="stat-label">Years of Excellence</span>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <span class="cta-eyebrow reveal">Begin Your Journey</span>
+  <h2 class="cta-h2 reveal">The line between<br>student and <em>architect</em><br>starts here.</h2>
+  <div class="cta-btns reveal">
+    <a href="#nata" class="btn-primary">Join NATA Program</a>
+    <a href="#software" class="btn-ghost">Explore Software Courses</a>
+  </div>
+  <p class="cta-line reveal">Ray Arch Academy · Chennai · Admissions Open 2025–26</p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Ray<span>Arch</span> Academy</div>
+  <ul class="footer-links">
+    <li><a href="#about">Studio</a></li>
+    <li><a href="#nata">NATA</a></li>
+    <li><a href="#software">Software</a></li>
+    <li><a href="#work">Work</a></li>
+    <li><a href="#cta">Contact</a></li>
+  </ul>
+  <span class="footer-copy">© 2025 Ray Arch Academy</span>
+</footer>
+
+<script>
+/* ── CURSOR ── */
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cur.style.left = mx + 'px';
+  cur.style.top = my + 'px';
+});
+
+(function animRing() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px';
+  ring.style.top = ry + 'px';
+  requestAnimationFrame(animRing);
+})();
+
+document.querySelectorAll('a, button, .sw-card, .work-item, .nata-card').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    ring.style.width = '60px';
+    ring.style.height = '60px';
+    ring.style.borderColor = 'var(--beige)';
+    ring.style.opacity = '0.8';
+  });
+  el.addEventListener('mouseleave', () => {
+    ring.style.width = '36px';
+    ring.style.height = '36px';
+    ring.style.borderColor = 'var(--beige)';
+    ring.style.opacity = '0.5';
+  });
+});
+
+/* ── HERO SKETCH→RENDER ANIMATION ── */
+const sketchSvg = document.getElementById('sketch-svg');
+const revealMask = document.getElementById('reveal-mask-el');
+const imgSketch = document.getElementById('img-sketch');
+const heroContent = document.getElementById('hero-content');
+const scrollHint = document.getElementById('scroll-hint');
+
+const lines = sketchSvg.querySelectorAll('[stroke-dasharray]');
+
+function animateHero() {
+  // Phase 1: Draw sketch lines (0–2.5s)
+  sketchSvg.style.opacity = '1';
+  sketchSvg.style.transition = 'opacity 0.5s';
+
+  let delay = 0;
+  lines.forEach((line, i) => {
+    const len = parseFloat(line.getAttribute('stroke-dasharray')) || 100;
+    line.style.transition = `stroke-dashoffset ${0.6 + Math.random() * 0.6}s cubic-bezier(0.4,0,0.2,1) ${delay}s`;
+    line.style.strokeDashoffset = len;
+    setTimeout(() => {
+      line.style.strokeDashoffset = '0';
+    }, 100 + i * 80);
+    delay += 0.08;
+  });
+
+  // Phase 2: Fade sketch lines, reveal render (2.8s)
+  setTimeout(() => {
+    sketchSvg.style.opacity = '0';
+    sketchSvg.style.transition = 'opacity 1.2s ease';
+
+    // Reveal render: slide mask from right to nothing
+    revealMask.style.transition = 'transform 2.2s cubic-bezier(0.77,0,0.175,1)';
+    revealMask.style.transform = 'scaleX(0)';
+    revealMask.style.transformOrigin = 'right center';
+
+    imgSketch.style.transition = 'opacity 1.5s ease';
+    imgSketch.style.opacity = '0';
+  }, 2800);
+
+  // Phase 3: Zoom in slightly & show content (4.2s)
+  setTimeout(() => {
+    document.getElementById('img-render').style.transition = 'transform 8s cubic-bezier(0.23,1,0.32,1)';
+    document.getElementById('img-render').style.transform = 'scale(1.04)';
+    heroContent.classList.add('visible');
+    scrollHint.classList.add('visible');
+  }, 4200);
+}
+
+// Loop: reset and replay every 14s
+function loopHero() {
+  animateHero();
+  setInterval(() => {
+    // Reset
+    lines.forEach(line => {
+      const len = parseFloat(line.getAttribute('stroke-dasharray')) || 100;
+      line.style.transition = 'none';
+      line.style.strokeDashoffset = len;
+    });
+    sketchSvg.style.transition = 'none';
+    sketchSvg.style.opacity = '0';
+    imgSketch.style.transition = 'none';
+    imgSketch.style.opacity = '0.9';
+    revealMask.style.transition = 'none';
+    revealMask.style.transform = 'scaleX(1)';
+    revealMask.style.transformOrigin = 'left center';
+    document.getElementById('img-render').style.transition = 'none';
+    document.getElementById('img-render').style.transform = 'scale(1)';
+
+    setTimeout(() => animateHero(), 200);
+  }, 14000);
+}
+
+window.addEventListener('load', () => {
+  setTimeout(loopHero, 300);
+});
+
+/* ── PARALLAX ── */
+let ticking = false;
+window.addEventListener('scroll', () => {
+  if (!ticking) {
+    requestAnimationFrame(() => {
+      const sy = window.scrollY;
+      document.querySelectorAll('.parallax').forEach(el => {
+        el.style.transform = `translateY(${sy * 0.15}px)`;
+      });
+      ticking = false;
+    });
+    ticking = true;
+  }
+});
+
+/* ── HERO CURSOR PARALLAX ── */
+const heroSection = document.getElementById('hero');
+heroSection.addEventListener('mousemove', e => {
+  const rect = heroSection.getBoundingClientRect();
+  const cx = (e.clientX - rect.left) / rect.width - 0.5;
+  const cy = (e.clientY - rect.top) / rect.height - 0.5;
+  document.getElementById('img-render').style.transform = `scale(1.04) translate(${cx * 12}px, ${cy * 8}px)`;
+  heroContent.style.transform = `translate(${cx * -8}px, ${cy * -5}px)`;
+});
+heroSection.addEventListener('mouseleave', () => {
+  heroContent.style.transform = 'translate(0,0)';
+});
+
+/* ── INTERSECTION OBSERVER (reveal) ── */
+const revealEls = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => {
+        entry.target.classList.add('in');
+      }, 60 * (Array.from(revealEls).indexOf(entry.target) % 4));
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.15 });
+revealEls.forEach(el => observer.observe(el));
+
+/* ── COUNTER ANIMATION ── */
+const statNums = document.querySelectorAll('.stat-num[data-target]');
+const counterObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const el = entry.target;
+      const target = parseInt(el.getAttribute('data-target'));
+      const dur = 1800;
+      const start = performance.now();
+      function update(now) {
+        const t = Math.min((now - start) / dur, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = Math.round(ease * target);
+        if (t < 1) requestAnimationFrame(update);
+        else el.textContent = target;
+      }
+      requestAnimationFrame(update);
+      counterObserver.unobserve(el);
+    }
+  });
+}, { threshold: 0.5 });
+statNums.forEach(el => counterObserver.observe(el));
+
+/* ── NAV SCROLL EFFECT ── */
+const nav = document.querySelector('nav');
+window.addEventListener('scroll', () => {
+  if (window.scrollY > 80) {
+    nav.style.background = 'rgba(8,8,8,0.92)';
+    nav.style.backdropFilter = 'blur(12px)';
+  } else {
+    nav.style.background = 'transparent';
+    nav.style.backdropFilter = 'none';
+  }
+});
+</script>
+</body>
+</html>
 
